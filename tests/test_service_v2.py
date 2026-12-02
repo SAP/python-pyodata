@@ -725,6 +725,40 @@ def test_function_import_collection_total_count_absent(service):
 
 
 @responses.activate
+def test_function_import_collection_of_primitive_types(service):
+    """Function call returning a Collection of primitive types returns the raw data"""
+
+    # pylint: disable=redefined-outer-name
+
+    responses.add(
+        responses.GET,
+        f'{service.url}/get_sensor_names',
+        headers={'Content-type': 'application/json'},
+        json={'d': {'results': ['sensor1', 'sensor2']}},
+        status=200)
+
+    result = service.functions.get_sensor_names.execute()
+    assert result == {'results': ['sensor1', 'sensor2']}
+
+
+@responses.activate
+def test_function_import_collection_of_complex_types(service):
+    """Function call returning a Collection of complex types returns the raw data"""
+
+    # pylint: disable=redefined-outer-name
+
+    responses.add(
+        responses.GET,
+        f'{service.url}/get_complex_numbers',
+        headers={'Content-type': 'application/json'},
+        json={'d': {'results': [{'Real': 1.0, 'Imaginary': 2.0}, {'Real': 3.0, 'Imaginary': -4.0}]}},
+        status=200)
+
+    result = service.functions.get_complex_numbers.execute()
+    assert result == {'results': [{'Real': 1.0, 'Imaginary': 2.0}, {'Real': 3.0, 'Imaginary': -4.0}]}
+
+
+@responses.activate
 def test_update_entity(service):
     """Check updating of entity properties"""
 

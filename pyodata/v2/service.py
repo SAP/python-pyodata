@@ -1724,7 +1724,7 @@ class FunctionContainer:
                 case model.EntityType():
                     entity_set = self._service.schema.entity_set(fimport.entity_set_name)
                     return EntityProxy(self._service, entity_set, fimport.return_type, response_data)
-                case model.Collection():
+                case model.Collection() if isinstance(fimport.return_type.item_type, model.EntityType):
                     entity_set = self._service.schema.entity_set(fimport.entity_set_name)
                     total_count = None
                     next_url = None

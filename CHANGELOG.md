@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- service: Function Imports whose `ReturnType` is a Collection of primitive or complex types return the raw data again (as before 1.12.0) instead of raising `KeyError: 'EntitySet None does not exist'` - Vitor Coelho
 
 ## [1.12.2]
 
