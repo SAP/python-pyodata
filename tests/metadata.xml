@@ -386,6 +386,11 @@
                 <FunctionImport Name="get_best_measurements" ReturnType="Collection(EXAMPLE_SRV.TemperatureMeasurement)"
                                 EntitySet="TemperatureMeasurements" m:HttpMethod="GET"/>
 
+                <FunctionImport Name="get_sensor_names" ReturnType="Collection(Edm.String)" m:HttpMethod="GET"/>
+
+                <FunctionImport Name="get_complex_numbers" ReturnType="Collection(EXAMPLE_SRV.ComplexNumber)"
+                                m:HttpMethod="GET"/>
+
                 <FunctionImport Name="sum" ReturnType="Edm.Int32" m:HttpMethod="GET">
                     <Parameter Name="A" Type="Edm.Int32" Mode="In"/>
                     <Parameter Name="B" Type="Edm.Int32" Mode="In"/>
