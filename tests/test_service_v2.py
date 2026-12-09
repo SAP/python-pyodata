@@ -2494,6 +2494,52 @@ def test_next_url_same_origin_allowed(service):
 
 
 @responses.activate
+@pytest.mark.parametrize('service_root, next_url', [
+    ('http://odatapy.example.com:80', 'http://odatapy.example.com/Employees?$skiptoken=safe'),
+    ('http://odatapy.example.com', 'http://odatapy.example.com:80/Employees?$skiptoken=safe'),
+    ('https://odatapy.example.com:443', 'https://odatapy.example.com/Employees?$skiptoken=safe'),
+    ('http://ODataPy.Example.com', 'http://odatapy.example.com/Employees?$skiptoken=safe'),
+])
+def test_next_url_same_origin_default_port_and_case(schema, service_root, next_url):
+    """__next URL on the same origin is followed even when the service root spells
+       the default port or the host differently (servers build __next from the Host header)."""
+
+    responses.add(
+        responses.GET,
+        next_url,
+        json={'d': {
+            'results': [
+                {'ID': 23, 'NameFirst': 'Rob', 'NameLast': 'Ickes'}
+            ]
+        }},
+        status=200)
+
+    service = pyodata.v2.service.Service(service_root, schema, requests)
+    result = service.entity_sets.Employees.get_entities().next_url(next_url).execute()
+    assert len(result) == 1
+    assert result[0].ID == 23
+
+
+@responses.activate
+@pytest.mark.parametrize('next_url', [
+    'http://odatapy.example.com:8080/Employees?$skiptoken=opaque',
+    'http://odatapy.example.com:443/Employees?$skiptoken=opaque',
+    'https://odatapy.example.com/Employees?$skiptoken=opaque',
+    'http://odatapy.example.com.attacker.example.com/Employees?$skiptoken=opaque',
+    'http://attacker.example.com\\@odatapy.example.com/Employees?$skiptoken=opaque',
+    'http://attacker.example.com#@odatapy.example.com/Employees?$skiptoken=opaque',
+])
+def test_next_url_other_origin_still_raises(service, next_url):
+    """Normalizing the default port and the host case must not let other origins through."""
+    # pylint: disable=redefined-outer-name
+
+    request = service.entity_sets.Employees.get_entities().next_url(next_url)
+    with pytest.raises(PyODataException, match="cross-origin"):
+        request.execute()
+    assert len(responses.calls) == 0
+
+
+@responses.activate
 def test_count_with_chainable_filter_lt_operator(service):
     """Check getting $count with $filter with new filter syntax using multiple filters"""
 
