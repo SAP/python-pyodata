@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- service: the `__next` origin check treats an explicit default port (`:80`/`:443`) and a different host letter case as the same origin, so paging no longer fails when the service URL is written e.g. as `https://host:443/...` - Vitor Coelho
+
 
 ## [1.12.2]
 

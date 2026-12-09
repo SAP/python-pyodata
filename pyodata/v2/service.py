@@ -230,6 +230,27 @@ class EntityKey:
         return self.to_key_string()
 
 
+DEFAULT_PORTS = {'http': 80, 'https': 443}
+
+
+def url_origin(url):
+    """Returns (scheme, netloc) of the URL normalized for an origin comparison:
+       scheme and host are case-insensitive and an explicit default port
+       (:80 for http, :443 for https) is the same as an omitted one.
+    """
+
+    parsed = urlparse(url)
+    scheme = parsed.scheme.lower()
+    userinfo, separator, hostport = parsed.netloc.rpartition('@')
+    hostport = hostport.lower()
+
+    default_port = DEFAULT_PORTS.get(scheme)
+    if default_port is not None:
+        hostport = hostport.removesuffix(f':{default_port}')
+
+    return scheme, userinfo + separator + hostport
+
+
 class ODataHttpRequest:
     """Deferred HTTP Request"""
 
@@ -292,9 +313,7 @@ class ODataHttpRequest:
 
     def _build_request(self):
         if self._next_url:
-            parsed_next = urlparse(self._next_url)
-            parsed_base = urlparse(self._url)
-            if (parsed_next.scheme, parsed_next.netloc) != (parsed_base.scheme, parsed_base.netloc):
+            if url_origin(self._next_url) != url_origin(self._url):
                 raise PyODataException(
                     f'cross-origin __next URL rejected: {self._next_url!r} differs from '
                     f'service root {self._url!r}'
