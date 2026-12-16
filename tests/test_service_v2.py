@@ -43,6 +43,17 @@ def test_select_string_and_reset(service, single):
 
 
 @pytest.mark.parametrize('single', [False, True])
+@pytest.mark.parametrize('empty_selection', ['', [], ()])
+def test_select_empty_clears_query_parameter(service, single, empty_selection):
+    """Empty selections clear the clause instead of serializing $select=."""
+    request = (service.entity_sets.Employees.get_entity(23) if single
+               else service.entity_sets.Employees.get_entities())
+    request.select('NameFirst')
+    assert request.select(empty_selection) is request
+    assert '$select' not in request.get_query_params()
+
+
+@pytest.mark.parametrize('single', [False, True])
 @pytest.mark.parametrize('selection', ['*', ['*'], ('*',), {'*'}])
 def test_select_wildcard(service, single, selection):
     """Both request types preserve the OData all-properties selection."""

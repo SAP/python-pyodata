@@ -27,10 +27,12 @@ HTTP_CODE_NO_CONTENT = 204
 
 
 def _normalize_select(select):
-    """Convert an iterable of selection clauses to its query representation."""
-    if select is None or isinstance(select, str):
-        return select
-    return ','.join(select)
+    """Normalize selection clauses, treating an empty selection as unset."""
+    if select is None:
+        return None
+    if not isinstance(select, str):
+        select = ','.join(select)
+    return select or None
 
 
 def urljoin(*path):
