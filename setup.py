@@ -34,7 +34,7 @@ setup(
     description="Enterprise ready Python OData client",
     long_description=_read('README.md'),
     long_description_content_type="text/markdown",
-    packages=find_packages(exclude=("tests")),
+    packages=find_packages(include=["pyodata*"]),
     zip_safe=False,
     python_requires='>=3.10',
     install_requires=[
