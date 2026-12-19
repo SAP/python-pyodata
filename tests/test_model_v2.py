@@ -306,7 +306,8 @@ def test_edmx_function_imports(schema):
     """Test parsing of function imports"""
 
     assert set((func_import.name for func_import in schema.function_imports)) == {'get_best_measurements', 'retrieve',
-                                                                                  'get_max', 'sum', 'sum_complex', 'refresh'}
+                                                                                  'get_max', 'sum', 'sum_complex', 'refresh',
+                                                                                  'get_sensor_names', 'get_complex_numbers'}
     # pylint: disable=redefined-outer-name
 
     function_import = schema.function_import('retrieve')
