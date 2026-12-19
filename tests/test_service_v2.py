@@ -2566,10 +2566,14 @@ def test_next_url_same_origin_allowed(service):
     ('http://odatapy.example.com', 'http://odatapy.example.com:80/Employees?$skiptoken=safe'),
     ('https://odatapy.example.com:443', 'https://odatapy.example.com/Employees?$skiptoken=safe'),
     ('http://ODataPy.Example.com', 'http://odatapy.example.com/Employees?$skiptoken=safe'),
+    ('http://odatapy.example.com:8080', 'http://odatapy.example.com:8080/Employees?$skiptoken=safe'),
+    ('https://odatapy.example.com:8443', 'https://odatapy.example.com:8443/Employees?$skiptoken=safe'),
+    ('http://proxy.example.com:3128', 'http://proxy.example.com:3128/Employees?$skiptoken=safe'),
 ])
 def test_next_url_same_origin_default_port_and_case(schema, service_root, next_url):
     """__next URL on the same origin is followed even when the service root spells
-       the default port or the host differently (servers build __next from the Host header)."""
+       the default port or the host differently (servers build __next from the Host header).
+       Any explicit port is fine as long as the __next URL uses the same one."""
 
     responses.add(
         responses.GET,
@@ -2597,7 +2601,8 @@ def test_next_url_same_origin_default_port_and_case(schema, service_root, next_u
     'http://attacker.example.com#@odatapy.example.com/Employees?$skiptoken=opaque',
 ])
 def test_next_url_other_origin_still_raises(service, next_url):
-    """Normalizing the default port and the host case must not let other origins through."""
+    """Normalizing the default port and the host case must not let other origins through
+       (the service root here is http://odatapy.example.com, i.e. port 80)."""
     # pylint: disable=redefined-outer-name
 
     request = service.entity_sets.Employees.get_entities().next_url(next_url)
