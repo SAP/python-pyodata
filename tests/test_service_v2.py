@@ -2569,11 +2569,14 @@ def test_next_url_same_origin_allowed(service):
     ('http://odatapy.example.com:8080', 'http://odatapy.example.com:8080/Employees?$skiptoken=safe'),
     ('https://odatapy.example.com:8443', 'https://odatapy.example.com:8443/Employees?$skiptoken=safe'),
     ('http://proxy.example.com:3128', 'http://proxy.example.com:3128/Employees?$skiptoken=safe'),
+    ('http://[::1]:80', 'http://[::1]/Employees?$skiptoken=safe'),
+    ('https://[2001:DB8::1]', 'https://[2001:db8::1]:443/Employees?$skiptoken=safe'),
 ])
 def test_next_url_same_origin_default_port_and_case(schema, service_root, next_url):
     """__next URL on the same origin is followed even when the service root spells
        the default port or the host differently (servers build __next from the Host header).
-       Any explicit port is fine as long as the __next URL uses the same one."""
+       Any explicit port is fine as long as the __next URL uses the same one.
+       Bracketed IPv6 hosts keep their brackets, only the port suffix is stripped."""
 
     responses.add(
         responses.GET,
