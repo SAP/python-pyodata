@@ -1440,6 +1440,14 @@ class Schema:
                                                    f'of {vh_type} as defined in {annotation} does not exist')
 
                             annotation.proprty = target_proprty
+                            if target_proprty.value_helper is not None:
+                                # A metadata document may contain several Annotations elements
+                                # for the same target. Keep the first value help and ignore the
+                                # additional ones instead of rejecting the whole document (#142).
+                                modlog().warning(
+                                    'Ignoring {0} because {1} already has the value helper {2}'.format(
+                                        annotation, target_proprty, target_proprty.value_helper))
+                                continue
                             target_proprty.value_helper = annotation
                     except (RuntimeError, PyODataModelError) as ex:
                         schema._is_valid = False

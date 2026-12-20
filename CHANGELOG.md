@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - service: entity key values containing `/` are now percent-encoded as `%2F` in the request path, while structural slashes in navigation property paths stay unencoded (#282)
 - service: Function Imports whose `ReturnType` is a Collection of primitive or complex types return the raw data again (as before 1.12.0) instead of raising `KeyError: 'EntitySet None does not exist'` - Vitor Coelho
 - service: the `__next` origin check treats an explicit default port (`:80`/`:443`) and a different host letter case as the same origin, so paging no longer fails when the service URL is written e.g. as `https://host:443/...` - Vitor Coelho
+- model: a metadata document that carries several `Annotations` elements for the same target is parsed again instead of raising `RuntimeError: Cannot replace value helper ...`, the first value help is kept and the further ones are ignored, and the schema is no longer reported as invalid (#142) - devsoniclk
 
 ## [1.12.2]
 

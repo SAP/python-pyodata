@@ -1720,6 +1720,79 @@ def test_missing_property_referenced_in_annotation(mock_warning, xml_builder_fac
     assert mock_warning.called is False
 
 
+def test_value_list_annotations_repeated_for_one_target(xml_builder_factory):
+    """Metadata with several Annotations elements for one target stays valid (#142)"""
+
+    # pylint: disable=redefined-outer-name
+
+    schema = """
+        <EntityType Name="MasterEntity">
+            <Key>
+                <PropertyRef Name="Key"/>
+            </Key>
+            <Property Name="Key" Type="Edm.String" Nullable="false"/>
+            <Property Name="Data" Type="Edm.String"/>
+        </EntityType>
+        <EntityType Name="DataEntity">
+            <Key>
+                <PropertyRef Name="Key"/>
+            </Key>
+            <Property Name="Key" Type="Edm.String" Nullable="false"/>
+            <Property Name="Data" Type="Edm.String"/>
+        </EntityType>
+
+        <EntityContainer Name="EXAMPLE_SRV">
+            <EntitySet Name="MasterEntities" EntityType="EXAMPLE_SRV.MasterEntity"/>
+            <EntitySet Name="DataValueHelp" EntityType="EXAMPLE_SRV.DataEntity"/>
+        </EntityContainer>
+
+        <Annotations xmlns="http://docs.oasis-open.org/odata/ns/edm" Target="EXAMPLE_SRV.MasterEntity/Data">
+            <Annotation Term="com.sap.vocabularies.Common.v1.ValueList">
+                <Record>
+                    <PropertyValue Property="Label" String="First"/>
+                    <PropertyValue Property="CollectionPath" String="DataValueHelp"/>
+                    <PropertyValue Property="SearchSupported" Bool="true"/>
+                    <PropertyValue Property="Parameters">
+                        <Collection>
+                            <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterOut">
+                                <PropertyValue Property="LocalDataProperty" PropertyPath="Data"/>
+                                <PropertyValue Property="ValueListProperty" String="Data"/>
+                            </Record>
+                        </Collection>
+                    </PropertyValue>
+                </Record>
+            </Annotation>
+        </Annotations>
+
+        <Annotations xmlns="http://docs.oasis-open.org/odata/ns/edm" Target="EXAMPLE_SRV.MasterEntity/Data">
+            <Annotation Term="com.sap.vocabularies.Common.v1.ValueList">
+                <Record>
+                    <PropertyValue Property="Label" String="Second"/>
+                    <PropertyValue Property="CollectionPath" String="DataValueHelp"/>
+                    <PropertyValue Property="SearchSupported" Bool="true"/>
+                    <PropertyValue Property="Parameters">
+                        <Collection>
+                            <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterOut">
+                                <PropertyValue Property="LocalDataProperty" PropertyPath="Data"/>
+                                <PropertyValue Property="ValueListProperty" String="Data"/>
+                            </Record>
+                        </Collection>
+                    </PropertyValue>
+                </Record>
+            </Annotation>
+        </Annotations>
+    """
+
+    xml_builder = xml_builder_factory()
+    xml_builder.add_schema('EXAMPLE_SRV', schema)
+
+    parsed = MetadataBuilder(xml_builder.serialize()).build()
+
+    assert parsed.is_valid
+    value_helper = parsed.entity_type('MasterEntity').proprty('Data').value_helper
+    assert value_helper.label == 'First'
+
+
 def test_struct_type_has_property_initial_instance():
     struct_type = StructType('Name', 'Label', False)
 
