@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- model: values of complex, collection and enum types are converted to JSON when creating or updating entities, instead of failing with `AttributeError` or `TypeError` - Asadullah Maliyawala
+
 ## [1.12.3]
 
 ### Fixed

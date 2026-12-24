@@ -293,6 +293,20 @@ class EdmStructTypeSerializer:
         return result
 
     @staticmethod
+    def to_json(edm_type, value):
+
+        if not edm_type:
+            raise PyODataException(f'Cannot encode value {value} without complex type information')
+
+        # keep undeclared members, the service decides whether it accepts them
+        result = dict(value)
+        for type_prop in edm_type.proprties():
+            if type_prop.name in value:
+                result[type_prop.name] = type_prop.to_json(value[type_prop.name])
+
+        return result
+
+    @staticmethod
     def from_json(edm_type, value):
 
         if not edm_type:
@@ -668,6 +682,9 @@ class EdmStructTypTraits(TypTraits):
     def to_literal(self, value):
         return EdmStructTypeSerializer.to_literal(self._edm_type, value)
 
+    def to_json(self, value):
+        return EdmStructTypeSerializer.to_json(self._edm_type, value)
+
     def from_json(self, value):
         return EdmStructTypeSerializer.from_json(self._edm_type, value)
 
@@ -681,6 +698,10 @@ class EnumTypTrait(TypTraits):
 
     def to_literal(self, value):
         return f'{value.parent.namespace}.{value}'
+
+    def to_json(self, value):
+        # a preformatted value is passed on unchanged
+        return value.name if isinstance(value, EnumMember) else value
 
     def from_json(self, value):
         return getattr(self._enum_type, value)
@@ -749,6 +770,12 @@ class Collection(Typ):
             raise PyODataException(f'Bad format: invalid list value {value}')
 
         return [self._item_type.traits.to_literal(v) for v in value]
+
+    def to_json(self, value):
+        if not isinstance(value, list):
+            raise PyODataException(f'Bad format: invalid list value {value}')
+
+        return [self._item_type.traits.to_json(v) for v in value]
 
     def from_json(self, value):
         if not isinstance(value, list):
