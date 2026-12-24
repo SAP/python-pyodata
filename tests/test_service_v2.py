@@ -940,6 +940,53 @@ def test_entity_path_encodes_other_special_characters_in_key(service):
     assert request.get_path() == "Cars%28%27a%2Fb%3Fc%26d%27%29"
 
 
+@responses.activate
+@pytest.mark.parametrize('key,encoded_key', [
+    ('/BAZ/FOO', '%2FBAZ%2FFOO'),
+    ('A#1', 'A%231'),
+    ('A?1', 'A%3F1'),
+])
+def test_entity_proxy_requests_encode_key(service, key, encoded_key):
+    """Lazy property and $value requests of an entity encode its key like get_entity() (issue #282)"""
+
+    # pylint: disable=redefined-outer-name
+    responses.add(
+        responses.GET,
+        f"{service.url}/Cars%28%27{encoded_key}%27%29",
+        json={'d': {'Name': key}},
+        status=200)
+    responses.add(
+        responses.GET,
+        f"{service.url}/Cars%28%27{encoded_key}%27%29/Price/",
+        json={'d': {'Price': '10'}},
+        status=200)
+    responses.add(
+        responses.GET,
+        f"{service.url}/Cars%28%27{encoded_key}%27%29/$value/",
+        body=b'DEADBEEF',
+        status=200)
+
+    car = service.entity_sets.Cars.get_entity(key).execute()
+
+    assert car.Price == '10'
+    assert car.get_value().execute().content == b'DEADBEEF'
+    assert [call.request.url for call in responses.calls] == [
+        f"{service.url}/Cars%28%27{encoded_key}%27%29",
+        f"{service.url}/Cars%28%27{encoded_key}%27%29/Price/",
+        f"{service.url}/Cars%28%27{encoded_key}%27%29/$value/",
+    ]
+
+
+def test_create_entity_path_encodes_parent_key(service):
+    """POST: a slash in the key of the parent entity is encoded as %2F (issue #282)"""
+
+    # pylint: disable=redefined-outer-name
+    orders = service.entity_sets.Customers.get_entity('/BAZ/FOO').nav('Orders')
+
+    assert orders.create_entity().get_path() == "Customers%28%27%2FBAZ%2FFOO%27%29/Orders"
+    assert orders.create_entity(encode_path=False).get_path() == "Customers('/BAZ/FOO')/Orders"
+
+
 def test_update_entity_with_entity_key(service):
     """Make sure the method update_entity handles correctly the parameter key which is EntityKey"""
 
@@ -1505,7 +1552,7 @@ def test_entity_get_value_1on1_with_proxy(service):
 
     responses.add(
         responses.GET,
-        f"{service.url}/Cars('Hadraplan')/IDPic/$value/",
+        f"{service.url}/Cars%28%27Hadraplan%27%29/IDPic/$value/",
         headers={'Content-type': 'application/jpeg'},
         body='DEADBEAF',
         status=200)
@@ -1556,7 +1603,7 @@ def test_entity_get_value_with_proxy(service):
 
     responses.add(
         responses.GET,
-        f"{service.url}/CarIDPics('Hadraplan')/$value/",
+        f"{service.url}/{path}/$value/",
         headers={'Content-type': 'application/jpeg'},
         body='DEADBEAF',
         status=200)
@@ -1596,7 +1643,7 @@ def test_navigation_create_entity(service):
 
     responses.add(
         responses.POST,
-        f"{service.url}/Employees(23)/Addresses",
+        f"{service.url}/Employees%2823%29/Addresses",
         json={'d': {
             'ID': 42,
             'Street': 'Holandska',
