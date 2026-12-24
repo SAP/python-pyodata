@@ -530,11 +530,14 @@ class EntityCreateRequest(ODataHttpRequest):
        Call execute() to send the create-request to the OData service
        and get the newly created entity."""
 
-    def __init__(self, url, connection, handler, entity_set, last_segment=None, response_hook=None):
+    # pylint: disable=too-many-arguments
+    def __init__(self, url, connection, handler, entity_set, last_segment=None, response_hook=None,
+                 encode_path=True):
         super().__init__(url, connection, handler, response_hook=response_hook)
         self._logger = logging.getLogger(LOGGER_NAME)
         self._entity_set = entity_set
         self._entity_type = entity_set.entity_type
+        self._encode_path = encode_path
 
         if last_segment is None:
             self._last_segment = self._entity_set.name
@@ -550,7 +553,13 @@ class EntityCreateRequest(ODataHttpRequest):
                            self._last_segment)
 
     def get_path(self):
+        if self.get_encode_path():
+            return encode_entity_path(self._last_segment)
         return self._last_segment
+
+    def get_encode_path(self):
+        """Getter for encode path flag"""
+        return self._encode_path
 
     def get_method(self):
         return 'POST'
@@ -1054,7 +1063,7 @@ class EntityProxy:
             data = response.json()['d']
             return proprty.from_json(data[proprty.name])
 
-        path = urljoin(self.get_path(), name)
+        path = urljoin(encode_entity_path(self.get_path()), name)
         return self._service.http_get_odata(
             path,
             partial(proprty_get_handler, path, self._entity_type.proprty(name)),
@@ -1072,7 +1081,7 @@ class EntityProxy:
 
             return response
 
-        path = urljoin(self.get_path(), '/$value')
+        path = urljoin(encode_entity_path(self.get_path()), '/$value')
         return self._service.http_get_odata(path,
                                             partial(value_get_handler, self.entity_key),
                                             connection=connection)
@@ -1624,7 +1633,7 @@ class EntitySetProxy:
                                    self._parent_last_segment + entity_set_name, self._entity_set.entity_type,
                                    encode_path=encode_path, response_hook=self._service.response_hook)
 
-    def create_entity(self, return_code=HTTP_CODE_CREATED):
+    def create_entity(self, return_code=HTTP_CODE_CREATED, encode_path=True):
         """Creates a new entity in the given entity-set."""
 
         def create_entity_handler(response):
@@ -1640,7 +1649,8 @@ class EntitySetProxy:
             return EntityProxy(self._service, self._entity_set, self._entity_set.entity_type, entity_props, etag=etag)
 
         return EntityCreateRequest(self._service.url, self._service.connection, create_entity_handler, self._entity_set,
-                                   self.last_segment, response_hook=self._service.response_hook)
+                                   self.last_segment, response_hook=self._service.response_hook,
+                                   encode_path=encode_path)
 
     def update_entity(self, key=None, method=None, encode_path=True, **kwargs):
         """Updates an existing entity in the given entity-set."""
