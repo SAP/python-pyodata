@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- service: reserved characters (e.g. `/`, `#`, `?`) in entity key values are now percent-encoded also when reading a property or `$value` of an entity proxy and when creating an entity via a navigation property; `create_entity` accepts `encode_path=False` to send the path as is (#282) - Yashwanth Prasad B L
+
 ## [1.12.3]
 
 ### Fixed
