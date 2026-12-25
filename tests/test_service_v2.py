@@ -2015,6 +2015,45 @@ def test_enormous_batch_request(service):
 
 
 @responses.activate
+@pytest.mark.parametrize('name', ['Müller', '株式会社日立製作所'])
+def test_batch_request_non_ascii_response(service, name):
+    """Batch response with many multi-byte characters is read completely"""
+
+    # pylint: disable=redefined-outer-name
+
+    count = 300
+    entities = ', '.join(f'{{"ID": {i}, "NameLast": "{name}"}}' for i in range(count))
+    body = f'{{"d": {{"results": [{entities}]}}}}'
+
+    response_body = ('--batch_r1\r\n'
+                     'Content-Type: application/http\r\n'
+                     'Content-Transfer-Encoding: binary\r\n'
+                     '\r\n'
+                     'HTTP/1.1 200 OK\r\n'
+                     'Content-Type: application/json;charset=utf-8\r\n'
+                     f'Content-Length: {len(body.encode("utf-8"))}\r\n'
+                     '\r\n'
+                     f'{body}\r\n'
+                     '--batch_r1--')
+
+    responses.add(
+        responses.POST,
+        f'{URL_ROOT}/$batch',
+        body=response_body.encode('utf-8'),
+        content_type='multipart/mixed; boundary=batch_r1',
+        status=202)
+
+    batch = service.create_batch('batch1')
+    batch.add_request(service.entity_sets.Employees.get_entities())
+
+    employees = batch.execute()[0]
+
+    assert len(employees) == count
+    assert employees[-1].ID == count - 1
+    assert {employee.NameLast for employee in employees} == {name}
+
+
+@responses.activate
 def test_batch_request_failed_changeset(service):
     """Check single response for changeset"""
 

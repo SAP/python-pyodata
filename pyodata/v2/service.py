@@ -170,12 +170,14 @@ class ODataHttpResponse:
         source = FakeSocket(data)
         response = HTTPResponse(source)
         response.begin()
-        response.length = response.fp.__sizeof__()
+        # Content-Length may not match the body anymore as the data were decoded
+        # and encoded again, so ignore it and read everything after the headers
+        response.length = None
 
         return ODataHttpResponse(
             dict(response.getheaders()),
             response.status,
-            response.read(len(data))  # the len here will give a 'big enough' value to read the whole content
+            response.read()
         )
 
     def json(self):
