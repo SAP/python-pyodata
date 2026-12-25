@@ -464,6 +464,37 @@ def test_function_import_without_return_type_wrong_code(mock_warning, service):
 
 
 @responses.activate
+@patch('logging.Logger.warning')
+def test_function_import_without_return_type_in_batch(mock_warning, service):
+    """A function call without return type can be part of a batch"""
+
+    # pylint: disable=redefined-outer-name
+
+    response_body = ('--batch_r1\r\n'
+                     'Content-Type: application/http\r\n'
+                     'Content-Transfer-Encoding: binary\r\n'
+                     '\r\n'
+                     'HTTP/1.1 204 No Content\r\n'
+                     'Content-Length: 0\r\n'
+                     '\r\n'
+                     '\r\n'
+                     '--batch_r1--')
+
+    responses.add(
+        responses.POST,
+        f'{URL_ROOT}/$batch',
+        body=response_body,
+        content_type='multipart/mixed; boundary=batch_r1',
+        status=202)
+
+    batch = service.create_batch('batch1')
+    batch.add_request(service.functions.refresh)
+
+    assert batch.execute() == [None]
+    mock_warning.assert_not_called()
+
+
+@responses.activate
 def test_function_import_http_redirect(service):
     """Function Imports do not support Redirects"""
 
