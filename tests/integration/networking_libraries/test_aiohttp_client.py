@@ -2,6 +2,8 @@
 
 https://docs.aiohttp.org/en/stable/
 """
+from unittest.mock import patch
+
 import aiohttp
 from aiohttp import web
 import pytest
@@ -129,3 +131,29 @@ async def test_client_custom_configuration(aiohttp_client, metadata):
 
     assert isinstance(service, pyodata.v2.service.Service)
     assert service.schema.config == custom_config
+
+
+@pytest.mark.parametrize("status,body,warnings", [
+    (204, None, 0),
+    (200, 'Größe', 2),
+])
+@pytest.mark.asyncio
+async def test_function_import_without_return_type(aiohttp_client, metadata, status, body, warnings):
+    """Check that a function import without return type can be called asynchronously"""
+
+    async def refresh_response(request):
+        return web.Response(status=status, text=body)
+
+    app = web.Application()
+    app.router.add_get('/refresh', refresh_response)
+    client = await aiohttp_client(app)
+
+    service = await Client.build_async_client(SERVICE_URL, client, metadata=metadata)
+
+    with patch('logging.Logger.warning') as mock_warning:
+        assert await service.functions.refresh.async_execute() is None
+
+    assert mock_warning.call_count == warnings
+    if body is not None:
+        mock_warning.assert_called_with(
+            'The No Return Function Import %s has returned content:\n%s', 'refresh', body)

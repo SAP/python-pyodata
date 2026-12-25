@@ -178,6 +178,14 @@ class ODataHttpResponse:
             response.read(len(data))  # the len here will give a 'big enough' value to read the whole content
         )
 
+    @property
+    def text(self):
+        """Return response content as a string"""
+
+        if self.content:
+            return self.content.decode('utf-8', errors='replace')
+        return ''
+
     def json(self):
         """Return response as decoded json"""
 
