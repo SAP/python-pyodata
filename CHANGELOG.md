@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- service: responses of batch requests are no longer cut off when they contain many non-ASCII characters (e.g. umlauts or Chinese texts), which made parsing fail with `JSONDecodeError` or `UnicodeDecodeError` - Yashwanth Prasad B L
+
 ## [1.12.3]
 
 ### Fixed
