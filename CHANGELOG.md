@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- service: function imports without a return type no longer raise `AttributeError: 'ODataHttpResponse' object has no attribute 'text'` when called via `async_execute()` or in a batch - Yashwanth Prasad B L
+
 ## [1.12.3]
 
 ### Fixed
