@@ -987,6 +987,35 @@ def test_create_entity_path_encodes_parent_key(service):
     assert orders.create_entity(encode_path=False).get_path() == "Customers('/BAZ/FOO')/Orders"
 
 
+def test_create_entity_encode_path_flag_is_all_or_nothing(service):
+    """Executable spec for the ``encode_path`` flag of ``create_entity`` on a navigation path.
+
+    ``create_entity(encode_path=True)`` (the default) percent-encodes the whole parent
+    key, so callers pass the key in its raw, human-readable form and the library encodes
+    it exactly once.
+
+    The escape hatch ``encode_path=False`` sends the path verbatim. It exists for callers
+    who have *already* encoded the parent key themselves: without it the default would
+    encode a second time, turning the ``%`` of ``%2F`` into ``%25`` and producing the
+    wrong key ``%252F`` on the wire. There is no partial mode - encoding is all
+    (``True``, raw key in) or nothing (``False``, pre-encoded key in).
+    """
+
+    # pylint: disable=redefined-outer-name
+
+    # Raw key + default True -> encoded exactly once (the normal, recommended usage).
+    raw = service.entity_sets.Customers.get_entity('/BAZ/FOO').nav('Orders')
+    assert raw.create_entity().get_path() == "Customers%28%27%2FBAZ%2FFOO%27%29/Orders"
+
+    # Pre-encoded key + default True -> double encoding: %2F becomes %252F. This is the
+    # bug the escape hatch guards against, pinned here so the hazard is not silently lost.
+    pre = service.entity_sets.Customers.get_entity('%2FBAZ%2FFOO').nav('Orders')
+    assert pre.create_entity().get_path() == "Customers%28%27%252FBAZ%252FFOO%27%29/Orders"
+
+    # Pre-encoded key + encode_path=False -> sent verbatim, so the parent key stays %2F.
+    assert pre.create_entity(encode_path=False).get_path() == "Customers('%2FBAZ%2FFOO')/Orders"
+
+
 def test_update_entity_with_entity_key(service):
     """Make sure the method update_entity handles correctly the parameter key which is EntityKey"""
 
