@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - service: reserved characters (e.g. `/`, `#`, `?`) in entity key values are now percent-encoded also when reading a property or `$value` of an entity proxy and when creating an entity via a navigation property; `create_entity` accepts `encode_path=False` to send the path as is (#282) - Yashwanth Prasad B L
+- service: `None` in `$filter` is now written as the OData literal `null` instead of `None`, which the server reads as the name of a property - Omar Belghith
 
 ## [1.12.3]
 

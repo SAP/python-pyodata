@@ -1134,6 +1134,13 @@ class NavEntityProxy(EntityProxy):
         return urljoin(self._parent_entity.get_path(), self._prop_name)
 
 
+def filter_literal(proprty, value):
+    """Returns the literal of the value for use in $filter, where None is written as null"""
+
+    literal = proprty.to_literal(value)
+    return 'null' if literal is None else literal
+
+
 class GetEntitySetFilter:
     """Create filters for humans"""
 
@@ -1165,7 +1172,7 @@ class GetEntitySetFilter:
     def format_filter(proprty, operator, value):
         """Creates a filter expression """
 
-        return f'{proprty.name} {operator} {proprty.to_literal(value)}'
+        return f'{proprty.name} {operator} {filter_literal(proprty, value)}'
 
     def __eq__(self, value):
         return GetEntitySetFilter.format_filter(self._proprty, 'eq', value)
@@ -1355,7 +1362,7 @@ class GetEntitySetFilterChainable:
         target_field = self.proprty_obj(field_name)
 
         if operator not in ['length', 'in', 'range']:
-            value = target_field.to_literal(value)
+            value = filter_literal(target_field, value)
 
         match operator:
             case 'lt':
@@ -1381,11 +1388,11 @@ class GetEntitySetFilterChainable:
                     raise TypeError(f'Range must be tuple or list not {type(value)}')
                 if len(value) != 2:
                     raise ValueError('Only two items can be passed in a range.')
-                low_bound = target_field.to_literal(value[0])
-                high_bound = target_field.to_literal(value[1])
+                low_bound = filter_literal(target_field, value[0])
+                high_bound = filter_literal(target_field, value[1])
                 return f'{field_name} ge {low_bound} and {field_name} le {high_bound}'
             case 'in':
-                literal_values = (f'{field_name} eq {target_field.to_literal(item)}' for item in value)
+                literal_values = (f'{field_name} eq {filter_literal(target_field, item)}' for item in value)
                 return ' or '.join(literal_values)
             case 'eq':
                 return f'{field_name} eq {value}'

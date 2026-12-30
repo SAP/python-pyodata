@@ -2177,6 +2177,33 @@ def test_get_entity_set_query_filter_ne(service):
     assert filter_str == "Key ne 'bar'"
 
 
+def test_get_entity_set_query_filter_none(service):
+    """Test that None is written as the OData literal null in $filter"""
+
+    # pylint: disable=redefined-outer-name
+
+    request = service.entity_sets.Employees.get_entities()
+
+    assert (request.NameFirst == None) == "NameFirst eq null"  # noqa: E711 pylint: disable=singleton-comparison
+    assert (request.NameFirst != None) == "NameFirst ne null"  # noqa: E711 pylint: disable=singleton-comparison
+
+
+@pytest.mark.parametrize('lookup, expected', [
+    ({'NameFirst': None}, 'NameFirst eq null'),
+    ({'NameFirst__eq': None}, 'NameFirst eq null'),
+    ({'NameFirst__in': ['Rob', None]}, "NameFirst eq 'Rob' or NameFirst eq null"),
+    ({'NameFirst': 'None'}, "NameFirst eq 'None'"),
+])
+def test_chainable_filter_none(service, lookup, expected):
+    """Test that the chainable filter writes None as the OData literal null"""
+
+    # pylint: disable=redefined-outer-name
+
+    request = service.entity_sets.Employees.get_entities().filter(**lookup)
+
+    assert request.get_query_params()['$filter'] == expected
+
+
 def test_get_entity_set_query_filter_lt(service):
     """Test the operator 'lt' of $filter for humans"""
 
