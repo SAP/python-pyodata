@@ -2252,6 +2252,25 @@ def test_get_entity_set_query_filter_gt(service):
     assert filter_str == "Price gt 2"
 
 
+def test_get_entity_set_query_filter_none(service):
+    """Test that None is converted to the null literal in $filter for humans"""
+
+    # pylint: disable=redefined-outer-name, singleton-comparison
+
+    request = service.entity_sets.Employees.get_entities()
+
+    assert (request.NameLast == None) == "NameLast eq null"
+    assert (request.NameLast != None) == "NameLast ne null"
+
+    with pytest.raises(ExpressionError) as e_info:
+        assert request.NameLast > None
+    assert str(e_info.value) == "The $filter operator 'gt' does not support None"
+
+    with pytest.raises(PyODataException) as e_info:
+        assert request.ID == None
+    assert str(e_info.value).startswith('Cannot convert None to URL literal of')
+
+
 def test_get_entity_set_query_filter_and(service):
     """Test the operator 'and' of $filter for humans"""
 
@@ -3063,6 +3082,41 @@ def test_count_with_multiple_chainable_filters_startswith(service):
     assert isinstance(request, pyodata.v2.service.GetEntitySetRequest)
 
     assert request.execute() == 3
+
+
+@pytest.mark.parametrize('filters, expected', [
+    ({'NameLast': None}, "NameLast eq null"),
+    ({'NameLast__eq': None}, "NameLast eq null"),
+    ({'NameLast__in': ['Smith', None]}, "NameLast eq 'Smith' or NameLast eq null"),
+    ({'NameLast': 'None'}, "NameLast eq 'None'"),
+])
+def test_chainable_filter_none(service, filters, expected):
+    """Check that None is converted to the null literal in chainable filters"""
+    # pylint: disable=redefined-outer-name
+
+    request = service.entity_sets.Employees.get_entities().filter(**filters)
+
+    assert request.get_query_params()['$filter'] == expected
+
+
+@pytest.mark.parametrize('operator, value', [
+    ('gt', None),
+    ('gte', None),
+    ('lt', None),
+    ('lte', None),
+    ('range', ('A', None)),
+    ('range', (None, 'Z')),
+    ('startswith', None),
+    ('contains', None),
+])
+def test_chainable_filter_none_not_supported(service, operator, value):
+    """Check that None is refused by operators like gt or range"""
+    # pylint: disable=redefined-outer-name
+
+    with pytest.raises(ExpressionError) as e_info:
+        service.entity_sets.Employees.get_entities().filter(**{f'NameLast__{operator}': value})
+
+    assert str(e_info.value) == f"The $filter operator '{operator}' does not support None"
 
 
 @responses.activate
