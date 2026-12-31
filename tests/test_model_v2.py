@@ -894,6 +894,13 @@ def test_traits_collections():
     typ = Types.from_name('Collection(Edm.String)')
     assert typ.traits.from_json(['Bob', 'Alice']) == ['Bob', 'Alice']
 
+    typ = Types.from_name('Collection(Edm.DateTime)')
+    assert typ.traits.to_json([datetime(2017, 12, 24, 19, 0, tzinfo=timezone.utc)]) == ['/Date(1514142000000)/']
+
+    with pytest.raises(PyODataException) as e_info:
+        typ.traits.to_json('2017-12-24')
+    assert str(e_info.value) == 'Bad format: invalid list value 2017-12-24'
+
 
 def test_type_parsing():
     """Test parsing of type names"""
@@ -972,6 +979,38 @@ def test_complex_serializer(schema):
     entity_type = schema.entity_type('TemperatureMeasurement')
     assert srl.to_literal(entity_type, {'ignored-key': 'ignored-value', 'Sensor': 'x'}) == {'Sensor': "'x'"}
     assert srl.from_json(entity_type, {'ignored-key': 'ignored-value', 'Sensor': 'x'}) == {'Sensor': 'x'}
+
+
+def test_complex_type_to_json(schema):
+    """Values inside of a complex type are converted to their JSON representation"""
+
+    # pylint: disable=redefined-outer-name
+
+    with pytest.raises(PyODataException) as e_info:
+        EdmStructTypeSerializer().to_json(None, 'something')
+    assert str(e_info.value).startswith('Cannot encode value something')
+
+    value = {
+        'Sensor': 'x',
+        'Date': datetime(2017, 12, 24, 19, 0, tzinfo=timezone.utc),
+        'undeclared-key': 'kept'
+    }
+    assert schema.entity_type('TemperatureMeasurement').traits.to_json(value) == {
+        'Sensor': 'x',
+        'Date': '/Date(1514142000000)/',
+        'undeclared-key': 'kept'
+    }
+    assert isinstance(value['Date'], datetime), 'the value of the caller must not be modified'
+
+
+def test_enum_to_json(schema):
+    """Enum members are converted to their names"""
+
+    # pylint: disable=redefined-outer-name
+
+    country = schema.enum_type('Country')
+    assert country.traits.to_json(country.USA) == 'USA'
+    assert country.traits.to_json('USA') == 'USA'
 
 
 @patch('logging.Logger.warning')
