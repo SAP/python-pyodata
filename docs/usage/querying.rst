@@ -196,6 +196,13 @@ you can disable the encoding with the variable encode_path by setting it to Fals
 
     employee = northwind.entity_sets.Employees.get_entity(1, encode_path=False).execute()
 
+With the default (``encode_path=True``) you pass the key in its raw,
+human-readable form and the library encodes it exactly once, e.g. a key
+``A/B`` is sent as ``Employees%28%27A%2FB%27%29``. Set ``encode_path=False``
+only if you have already percent encoded the key yourself; otherwise the key
+is encoded a second time and ``%2F`` becomes ``%252F`` on the wire, which the
+server decodes back to the literal text ``%2F`` - a different key.
+
 Query server-side paginations using the __next field
 -------------------------------------------------------------------
 Response may contains ony partial listings of the Collection. In this case, "__next" name/value
