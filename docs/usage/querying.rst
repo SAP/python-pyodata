@@ -96,6 +96,21 @@ Print unique identification (Id) of all employees with name John Smith:
         print(smith.EmployeeID)
 
 
+Get entities without a value
+----------------------------
+
+Use ``None`` to filter by the OData literal ``null``. Print unique identification (Id) of all customers without a region:
+
+.. code-block:: python
+
+    customers_request = northwind.entity_sets.Customers.get_entities()
+    customers_request = customers_request.filter(Region=None)
+    for customer in customers_request.execute():
+        print(customer.CustomerID)
+
+``None`` can also be an item of ``__in``. Operators like ``__gt``, ``__range`` or ``__startswith`` raise ``ExpressionError`` for ``None``.
+
+
 Grouping ORM filter conditions
 ------------------------------
 
