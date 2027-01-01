@@ -1797,6 +1797,110 @@ def test_navigation_from_entity(service):
     assert addr.City == 'London'
 
 
+@responses.activate
+def test_navigation_from_entity_sets_in_other_namespace(service):
+    """Check navigation from an entity proxy when the association and its
+       association set are declared in different schema namespaces
+    """
+
+    # pylint: disable=redefined-outer-name
+    path = quote("Customers('Mammon')")
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}",
+        json={'d': {'Name': 'Mammon'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Orders",
+        json={'d': {'results': [{'Number': '456'}]}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/ReferredBy",
+        json={'d': {'Name': 'John'}},
+        status=200)
+
+    customer = service.entity_sets.Customers.get_entity('Mammon').execute()
+
+    orders = customer.nav('Orders').get_entities().execute()
+    assert [order.Number for order in orders] == ['456']
+
+    assert customer.nav('ReferredBy').execute().Name == 'John'
+
+
+@responses.activate
+@pytest.mark.parametrize('load_order', [False, True])
+def test_navigation_from_nav_entity(service, load_order):
+    """Check navigation from an entity which was itself reached via a navigation property"""
+
+    # pylint: disable=redefined-outer-name
+    path = quote("Orders('456')")
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}",
+        json={'d': {'Number': '456'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer",
+        json={'d': {'Name': 'Mammon'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer/Orders",
+        json={'d': {'results': [{'Number': '456'}, {'Number': '457'}]}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer/ReferredBy",
+        json={'d': {'Name': 'John'}},
+        status=200)
+
+    order = service.entity_sets.Orders.get_entity('456')
+    if load_order:
+        order = order.execute()
+
+    customer = order.nav('Customer').execute()
+    assert customer.Name == 'Mammon'
+
+    orders = customer.nav('Orders').get_entities().execute()
+    assert [order.Number for order in orders] == ['456', '457']
+
+    assert customer.nav('ReferredBy').execute().Name == 'John'
+
+
+@responses.activate
+def test_navigation_1on1_from_entity_proxy_error(service):
+    """Check that a failed navigation from an entity proxy raises HttpError"""
+
+    # pylint: disable=redefined-outer-name
+    path = quote("Cars('Hadraplan')")
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}",
+        json={'d': {'Name': 'Hadraplan'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/IDPic",
+        status=404)
+
+    car = service.entity_sets.Cars.get_entity('Hadraplan').execute()
+
+    with pytest.raises(HttpError) as caught:
+        car.nav('IDPic').execute()
+
+    assert str(caught.value) == 'HTTP GET for Entity Cars failed with status code 404'
+    assert caught.value.response.status_code == 404
+
+
 # TODO add test_get_entity_with_guid
 
 

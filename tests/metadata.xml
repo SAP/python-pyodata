@@ -118,6 +118,8 @@
                     <PropertyRef Name="Number"/>
                 </Key>
                 <Property Name="Number" Type="Edm.String" Nullable="false"/>
+                <NavigationProperty Name="Customer" Relationship="EXAMPLE_SRV.CustomerOrders" FromRole="OrdersRole"
+                                    ToRole="CustomerRole"/>
                 <Property Name="Owner" Type="Edm.String" Nullable="false"/>
             </EntityType>
 

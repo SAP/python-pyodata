@@ -523,12 +523,21 @@ class EntityGetRequest(ODataHttpRequest):
 class NavEntityGetRequest(EntityGetRequest):
     """Used for GET operations of a single entity accessed via a Navigation property"""
 
-    def __init__(self, handler, master_key, entity_set_proxy, nav_property):
+    # pylint: disable=too-many-arguments
+    def __init__(self, handler, master_key, entity_set_proxy, nav_property, master_path=None):
+        """
+           @param master_path  path of the master entity if it is not the entity
+                               with master_key in entity_set_proxy
+        """
         super().__init__(handler, master_key, entity_set_proxy)
 
         self._nav_property = nav_property
+        self._master_path = master_path
 
     def get_path(self):
+        if self._master_path is not None:
+            return f"{encode_entity_path(self._master_path)}/{self._nav_property}"
+
         return f"{super().get_path()}/{self._nav_property}"
 
 
@@ -1009,9 +1018,13 @@ class EntityProxy:
 
         # Get entity set of navigation property
         association_info = navigation_property.association_info
-        association_set = self._service.schema.association_set_by_association(
-            association_info.name,
-            association_info.namespace)
+        try:
+            association_set = self._service.schema.association_set_by_association(
+                association_info.name,
+                association_info.namespace)
+        except KeyError:
+            # the association set may be declared in other namespace than its association
+            association_set = self._service.schema.association_set_by_association(association_info.name)
 
         end = association_set.end_by_role(navigation_property.to_role.role)
         navigation_entity_set = self._service.schema.entity_set(end.entity_set_name)
@@ -1023,7 +1036,7 @@ class EntityProxy:
             self._service,
             self._service.schema.entity_set(navigation_entity_set.name),
             nav_property,
-            self._entity_set.name + self._entity_key.to_key_string())
+            self.get_path())
 
     def _get_nav_entity(self, nav_property, navigation_entity_set):
         """Get entity based on Navigation property name"""
@@ -1032,8 +1045,9 @@ class EntityProxy:
             """Gets entity from HTTP response"""
 
             if response.status_code != HTTP_CODE_OK:
+                # pylint: disable=protected-access
                 raise HttpError('HTTP GET for Entity {0} failed with status code {1}'
-                                .format(self._name, response.status_code), response)
+                                .format(self._entity_set._name, response.status_code), response)
 
             entity = response.json()['d']
 
@@ -1048,8 +1062,9 @@ class EntityProxy:
         return NavEntityGetRequest(
             partial(get_entity_handler, self, nav_property, navigation_entity_set),
             self.entity_key,
-            getattr(self._service.entity_sets, self.entity_set.name),
-            nav_property)
+            getattr(self._service.entity_sets, self._entity_set._name),  # pylint: disable=protected-access
+            nav_property,
+            master_path=self.get_path())
 
     def get_path(self):
         """Returns this entity's relative path - e.g. EntitySet(KEY)"""
