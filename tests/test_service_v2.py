@@ -1831,6 +1831,50 @@ def test_navigation_from_entity_sets_in_other_namespace(service):
     assert customer.nav('ReferredBy').execute().Name == 'John'
 
 
+@responses.activate
+@pytest.mark.parametrize('load_order', [False, True])
+def test_navigation_from_nav_entity(service, load_order):
+    """Check navigation from an entity which was itself reached via a navigation property"""
+
+    # pylint: disable=redefined-outer-name
+    path = quote("Orders('456')")
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}",
+        json={'d': {'Number': '456'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer",
+        json={'d': {'Name': 'Mammon'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer/Orders",
+        json={'d': {'results': [{'Number': '456'}, {'Number': '457'}]}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/Customer/ReferredBy",
+        json={'d': {'Name': 'John'}},
+        status=200)
+
+    order = service.entity_sets.Orders.get_entity('456')
+    if load_order:
+        order = order.execute()
+
+    customer = order.nav('Customer').execute()
+    assert customer.Name == 'Mammon'
+
+    orders = customer.nav('Orders').get_entities().execute()
+    assert [order.Number for order in orders] == ['456', '457']
+
+    assert customer.nav('ReferredBy').execute().Name == 'John'
+
+
 # TODO add test_get_entity_with_guid
 
 
