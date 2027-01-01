@@ -1875,6 +1875,32 @@ def test_navigation_from_nav_entity(service, load_order):
     assert customer.nav('ReferredBy').execute().Name == 'John'
 
 
+@responses.activate
+def test_navigation_1on1_from_entity_proxy_error(service):
+    """Check that a failed navigation from an entity proxy raises HttpError"""
+
+    # pylint: disable=redefined-outer-name
+    path = quote("Cars('Hadraplan')")
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}",
+        json={'d': {'Name': 'Hadraplan'}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service.url}/{path}/IDPic",
+        status=404)
+
+    car = service.entity_sets.Cars.get_entity('Hadraplan').execute()
+
+    with pytest.raises(HttpError) as caught:
+        car.nav('IDPic').execute()
+
+    assert str(caught.value) == 'HTTP GET for Entity Cars failed with status code 404'
+    assert caught.value.response.status_code == 404
+
+
 # TODO add test_get_entity_with_guid
 
 

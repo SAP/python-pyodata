@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - service: function imports without a return type no longer raise `AttributeError: 'ODataHttpResponse' object has no attribute 'text'` when called via `async_execute()` or in a batch - Yashwanth Prasad B L
 - service: `nav()` of an entity proxy finds the association set also when it is declared in other schema namespace than the association (e.g. in Northwind) instead of raising `KeyError` - Yashwanth Prasad B L
 - service: `nav()` of an entity which was itself reached via a to-one navigation property no longer builds the path from the entity set of the parent and the key of the child - Yashwanth Prasad B L
+- service: a failed request for a to-one navigation property of an entity proxy raises `HttpError` instead of `AttributeError` - Yashwanth Prasad B L
 
 ## [1.12.3]
 

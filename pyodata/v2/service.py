@@ -1045,8 +1045,9 @@ class EntityProxy:
             """Gets entity from HTTP response"""
 
             if response.status_code != HTTP_CODE_OK:
+                # pylint: disable=protected-access
                 raise HttpError('HTTP GET for Entity {0} failed with status code {1}'
-                                .format(self._name, response.status_code), response)
+                                .format(self._entity_set._name, response.status_code), response)
 
             entity = response.json()['d']
 
