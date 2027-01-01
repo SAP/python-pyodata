@@ -377,6 +377,54 @@ def test_batch_part_headers_contain_odata_version(service):
     assert 'OData-Version: 4.0' in body
 
 
+@pytest.mark.parametrize('get_request', [
+    lambda service: service.entity_sets.Products.get_entities(),
+    lambda service: service.entity_sets.Products.get_entity(1),
+    lambda service: service.entity_sets.Products.create_entity().set(ID=1),
+    lambda service: service.entity_sets.Products.update_entity(1).set(Name='Chai'),
+    lambda service: service.entity_sets.Products.delete_entity(1),
+    lambda service: service.functions.BestProduct.parameter('minRating', 5),
+    lambda service: service.functions.ResetAll,
+])
+def test_batch_part_has_odata_version_only_once(service, get_request):
+    """Services reject batch parts with a repeated header"""
+
+    batch = service.create_batch()
+    batch.add_request(get_request(service))
+
+    body = encode_multipart(batch.get_boundary(), batch.requests)
+
+    assert body.count('OData-Version') == 1
+
+
+@responses.activate
+@pytest.mark.parametrize('status', [200, 202])
+def test_batch_response_status(service, status):
+    """200 OK is the status code required by OData V4, 202 Accepted is sent by some services"""
+
+    response_body = ('--batch_r1\r\n'
+                     'Content-Type: application/http\r\n'
+                     'Content-Transfer-Encoding: binary\r\n'
+                     '\r\n'
+                     'HTTP/1.1 200 OK\r\n'
+                     'Content-Type: application/json\r\n'
+                     '\r\n'
+                     '{"ID": 1, "Name": "Chai"}\r\n'
+                     '--batch_r1--')
+
+    responses.add(
+        responses.POST,
+        f"{service.url}/$batch",
+        body=response_body,
+        content_type='multipart/mixed; boundary=batch_r1',
+        status=status)
+
+    batch = service.create_batch()
+    batch.add_request(service.entity_sets.Products.get_entity(1))
+
+    assert batch.execute()[0].Name == 'Chai'
+
+
 def test_function_container_dispatch_types(service):
     """FunctionContainer dispatches ActionImport -> ActionRequest, FunctionImport -> FunctionRequest"""
 

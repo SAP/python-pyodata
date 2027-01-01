@@ -38,6 +38,7 @@ LOGGER_NAME = 'pyodata.v4.service'
 
 HTTP_CODE_OK = 200
 HTTP_CODE_CREATED = 201
+HTTP_CODE_ACCEPTED = 202
 HTTP_CODE_NO_CONTENT = 204
 
 
@@ -66,11 +67,15 @@ def encode_multipart(boundary, http_requests):
 
             lines.append(line)
 
-            # V4 requires the OData-Version header on each inner request part.
+        headers = req.get_headers()
+
+        # State the OData version in each inner request part, but only once: services
+        # reject a part with a repeated header.
+        if not isinstance(req, MultipartRequest) and 'odata-version' not in (hdr.lower() for hdr in headers):
             lines.append('OData-Version: 4.0')
 
         # request specific headers
-        for hdr, hdr_val in req.get_headers().items():
+        for hdr, hdr_val in headers.items():
             lines.append(f'{hdr}: {hdr_val}')
 
         lines.append('')
@@ -1807,7 +1812,8 @@ class MultipartRequest(ODataHttpRequest):
     def http_response_handler(request, response):
         """Process HTTP response to mutipart HTTP request"""
 
-        if response.status_code != 202:  # 202 Accepted
+        # V4 services must answer with 200 OK, but some still send 202 Accepted as in V2
+        if response.status_code not in (HTTP_CODE_OK, HTTP_CODE_ACCEPTED):
             raise HttpError('HTTP POST for multipart request {0} failed with status code {1}'
                             .format(request.id, response.status_code), response)
 
