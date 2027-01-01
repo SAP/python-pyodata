@@ -1009,9 +1009,13 @@ class EntityProxy:
 
         # Get entity set of navigation property
         association_info = navigation_property.association_info
-        association_set = self._service.schema.association_set_by_association(
-            association_info.name,
-            association_info.namespace)
+        try:
+            association_set = self._service.schema.association_set_by_association(
+                association_info.name,
+                association_info.namespace)
+        except KeyError:
+            # the association set may be declared in other namespace than its association
+            association_set = self._service.schema.association_set_by_association(association_info.name)
 
         end = association_set.end_by_role(navigation_property.to_role.role)
         navigation_entity_set = self._service.schema.entity_set(end.entity_set_name)

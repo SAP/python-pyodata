@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - service: reserved characters (e.g. `/`, `#`, `?`) in entity key values are now percent-encoded also when reading a property or `$value` of an entity proxy and when creating an entity via a navigation property; `create_entity` accepts `encode_path=False` to send the path as is (#282) - Yashwanth Prasad B L
 - service: function imports without a return type no longer raise `AttributeError: 'ODataHttpResponse' object has no attribute 'text'` when called via `async_execute()` or in a batch - Yashwanth Prasad B L
+- service: `nav()` of an entity proxy finds the association set also when it is declared in other schema namespace than the association (e.g. in Northwind) instead of raising `KeyError` - Yashwanth Prasad B L
 
 ## [1.12.3]
 
