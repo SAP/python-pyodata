@@ -516,6 +516,18 @@ def test_traits():
         typ.traits.from_literal("'1234-56'")
     assert str(e_info.value).startswith("Malformed value '1234-56' for primitive")
 
+    # Time
+    typ = Types.from_name('Edm.Time')
+    assert repr(typ.traits) == 'EdmPrefixedTypTraits'
+    assert typ.traits.to_literal('PT13H20M') == "time'PT13H20M'"
+    assert typ.traits.from_literal("time'PT13H20M'") == 'PT13H20M'
+    assert typ.traits.from_json('PT13H20M00S') == 'PT13H20M00S'
+    assert typ.traits.to_json('PT13H20M00S') == 'PT13H20M00S'
+    assert typ.traits.from_literal(typ.null_value) == 'PT00H00M'
+    with pytest.raises(PyODataModelError) as e_info:
+        typ.traits.from_literal('PT13H20M')
+    assert str(e_info.value).startswith('Malformed value PT13H20M for primitive')
+
 
 @pytest.mark.parametrize('datetime_literal,expected', [
     ('2001-02-03T04:05:06.000007', datetime(2001, 2, 3, 4, 5, 6, microsecond=7)),

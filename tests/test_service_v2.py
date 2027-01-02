@@ -3478,3 +3478,94 @@ def test_response_hook_raising_prevents_domain_handler(schema):
 def test_service_without_response_hook_works(service):
     """response_hook defaults to None and does not affect normal operation"""
     assert service.response_hook is None
+
+@pytest.fixture
+def service_with_time(xml_builder_factory):
+    """Service with Edm.Time properties, a key and a function import parameter"""
+
+    xml_builder = xml_builder_factory()
+    xml_builder.add_schema(
+        'TIME_SRV',
+        """
+        <EntityType Name="Shift">
+         <Key><PropertyRef Name="Day"/><PropertyRef Name="Start"/></Key>
+         <Property Name="Day" Type="Edm.Int32" Nullable="false"/>
+         <Property Name="Start" Type="Edm.Time" Nullable="false"/>
+         <Property Name="End" Type="Edm.Time" Nullable="true"/>
+        </EntityType>
+        <EntityContainer Name="TIME_SRV_Entities" m:IsDefaultEntityContainer="true">
+         <EntitySet Name="Shifts" EntityType="TIME_SRV.Shift"/>
+         <FunctionImport Name="shifts_starting_at" ReturnType="Collection(TIME_SRV.Shift)" EntitySet="Shifts"
+                         m:HttpMethod="GET">
+          <Parameter Name="At" Type="Edm.Time" Mode="In"/>
+         </FunctionImport>
+        </EntityContainer>
+        """
+    )
+
+    schema = model.schema_from_xml(xml_builder.serialize())
+    return pyodata.v2.service.Service(URL_ROOT, schema, requests)
+
+
+@responses.activate
+def test_edm_time_literals_in_requests(service_with_time):
+    """Edm.Time values are sent in the literal form time'...' in filters, keys and function parameters"""
+
+    # pylint: disable=redefined-outer-name
+
+    shift = {'Day': 1, 'Start': 'PT08H30M00S', 'End': None}
+
+    responses.add(
+        responses.GET,
+        f"{service_with_time.url}/Shifts?$filter=Start%20eq%20time'PT08H30M00S'",
+        json={'d': {'results': [shift]}},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service_with_time.url}/Shifts?$filter=Start%20gt%20time'PT08H30M00S'",
+        json={'d': {'results': []}},
+        status=200)
+
+    entity_path = quote("Shifts(Day=1,Start=time'PT08H30M00S')", safe='')
+    responses.add(
+        responses.GET,
+        f"{service_with_time.url}/{entity_path}",
+        json={'d': shift},
+        status=200)
+
+    responses.add(
+        responses.GET,
+        f"{service_with_time.url}/shifts_starting_at?At=time'PT08H30M00S'",
+        json={'d': {'results': [shift]}},
+        status=200)
+
+    request = service_with_time.entity_sets.Shifts.get_entities()
+    result = request.filter(request.Start == 'PT08H30M00S').execute()
+    assert result[0].Start == 'PT08H30M00S'
+
+    assert service_with_time.entity_sets.Shifts.get_entities().filter(Start__gt='PT08H30M00S').execute() == []
+
+    result = service_with_time.entity_sets.Shifts.get_entity(Day=1, Start='PT08H30M00S').execute()
+    assert result.Day == 1
+
+    result = service_with_time.functions.shifts_starting_at.parameter('At', 'PT08H30M00S').execute()
+    assert result[0].Start == 'PT08H30M00S'
+
+
+@responses.activate
+def test_null_time(service_with_time):
+    """Default value of Edm.Time has the same form as the values sent by the service"""
+
+    # pylint: disable=redefined-outer-name
+
+    responses.add(
+        responses.GET,
+        f"{service_with_time.url}/Shifts",
+        json={'d': {'results': [{'Day': 1, 'Start': 'PT08H30M00S', 'End': None}]}},
+        status=200)
+
+    result = service_with_time.entity_sets.Shifts.get_entities().execute()
+
+    assert result[0].Start == 'PT08H30M00S'
+    assert result[0].End == 'PT00H00M'
