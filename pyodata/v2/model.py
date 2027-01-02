@@ -208,7 +208,7 @@ class Types:
             Types.register_type(Typ('Edm.Int64', '0L', EdmLongIntTypTraits()))
             Types.register_type(Typ('Edm.SByte', '0'))
             Types.register_type(Typ('Edm.String', '\'\'', EdmStringTypTraits()))
-            Types.register_type(Typ('Edm.Time', 'time\'PT00H00M\''))
+            Types.register_type(Typ('Edm.Time', 'time\'PT00H00M\'', EdmPrefixedTypTraits('time')))
             Types.register_type(
                 Typ('Edm.DateTimeOffset', 'datetimeoffset\'1753-01-01T00:00:00Z\'', EdmDateTimeOffsetTypTraits()))
 

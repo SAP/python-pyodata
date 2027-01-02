@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - service: reserved characters (e.g. `/`, `#`, `?`) in entity key values are now percent-encoded also when reading a property or `$value` of an entity proxy and when creating an entity via a navigation property; `create_entity` accepts `encode_path=False` to send the path as is (#282) - Yashwanth Prasad B L
 - service: function imports without a return type no longer raise `AttributeError: 'ODataHttpResponse' object has no attribute 'text'` when called via `async_execute()` or in a batch - Yashwanth Prasad B L
+- model: `Edm.Time` values are sent in the literal form `time'PT13H20M'` in `$filter`, entity keys and function import parameters instead of the bare value, which services reject; the default value of a null `Edm.Time` property is now `'PT00H00M'`, the same form as the values read from the service - Vitor Coelho
 
 ## [1.12.3]
 
